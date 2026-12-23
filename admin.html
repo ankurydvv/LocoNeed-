@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>LocoNeed Admin</title>
+<style>body{font-family:sans-serif;margin:0;padding:14px;background:#eef5ff;color:#0d1f3c}h1{color:#1565c0;font-size:22px}input,button{font-size:16px;padding:11px;border-radius:10px;border:1px solid #bcd;box-sizing:border-box}input{width:100%;margin:5px 0}button{background:#1565c0;color:#fff;margin:4px 4px 4px 0}.c{background:#fff;border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere}.d{background:#b3261e}.bad{border:2px solid #b3261e}#main{display:none}</style></head><body>
+<h1>LocoNeed Admin</h1>
+<div id="login"><input id="em" type="email" placeholder="Admin email"><input id="pw" type="password" placeholder="Password"><button id="go">Login</button></div>
+<p id="msg"></p>
+<div id="main"><div class="c" id="stats"></div><button id="csv">Record download (CSV)</button><button id="out">Logout</button><input id="q" placeholder="Naam, number, area se khojo"><div id="list"></div></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getFirestore,collection,getDocs,doc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+var app=initializeApp({apiKey:"AIzaSyD1TisKakhKnuhQDrlnz0fi4eSKwce_UPU",authDomain:"loconeed-964de.firebaseapp.com",projectId:"loconeed-964de",appId:"1:746565499523:web:bbeb5dde49d4b7b8f6b9b6"},"admin");
+var au=getAuth(app),fs=getFirestore(app),$=function(i){return document.getElementById(i)},S=[],V=[],R=[];
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function date(a){return a?new Date(a).toLocaleDateString("en-IN"):"-"}
+async function get(n){return(await getDocs(collection(fs,n))).docs.map(function(d){return Object.assign({},d.data(),{id:d.id})})}
+function of(a,id){return a.filter(function(x){return x.shop===id})}
+function draw(){
+  var q=$("q").value.toLowerCase();
+  $("stats").innerHTML="<b>Listings: "+S.length+"</b><br>Reviews: "+V.length+"<br>Reports: "+R.length;
+  S.sort(function(a,b){return of(R,b.id).length-of(R,a.id).length||(b.at||0)-(a.at||0)});
+  $("list").innerHTML=S.filter(function(s){return[s.name,s.phone,s.area,s.city,s.dist,s.pin,s.cat].join(" ").toLowerCase().includes(q)}).map(function(s){
+    var r=of(R,s.id).length;
+    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
+}
+async function load(){
+  $("msg").textContent="Loading...";
+  try{await getDocs(collection(fs,"admins"));S=await get("shops");V=await get("reviews");R=await get("reports");$("main").style.display="block";$("msg").textContent="";draw()}
+  catch(e){$("msg").textContent="Permission nahi mili. Aapki UID: "+au.currentUser.uid+" ("+e.code+")";$("main").style.display="none"}
+}
+onAuthStateChanged(au,function(u){$("login").style.display=u?"none":"block";if(u)load();else{$("main").style.display="none";$("list").innerHTML=""}});
+$("go").onclick=function(){$("msg").textContent="";signInWithEmailAndPassword(au,$("em").value.trim(),$("pw").value).catch(function(e){$("msg").textContent="Login nahi hua: "+e.code})};
+$("out").onclick=function(){signOut(au);$("msg").textContent=""};
+$("q").oninput=draw;
+$("list").onclick=async function(e){
+  var b=e.target.closest("[data-id]");if(!b)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Pakka? Dobara dabao";return}
+  var id=b.dataset.id;
+  try{for(var p of[["reviews",of(V,id)],["reports",of(R,id)]])for(var x of p[1])await deleteDoc(doc(fs,p[0],x.id));await deleteDoc(doc(fs,"shops",id));load()}
+  catch(x){$("msg").textContent="Delete nahi hua: "+x.code}
+};
+$("csv").onclick=function(){
+  var k=["name","phone","cat","area","city","dist","state","pin","time","rate","note"];
+  function cell(v){v=String(v==null?"":v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}
+  var rows=[k.concat("added","reviews","reports")].concat(S.map(function(s){return k.map(function(n){return s[n]}).concat(date(s.at),of(V,s.id).length,of(R,s.id).length)}));
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(function(r){return r.map(cell).join(",")}).join("\n")],{type:"text/csv"}));a.download="LocoNeed-record.csv";a.click();
+};
+</script></body></html>
