@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
 <script>(function(){var r=document.documentElement,m=matchMedia("(prefers-color-scheme:dark)");
 function saved(){try{return localStorage.getItem("ln-theme")}catch(e){}}
-function set(t){r.dataset.theme=t;var c=document.querySelector('meta[name="theme-color"]');if(c)c.content=t==="dark"?"#0d0d0f":"#cfe3ff";var b=document.getElementById("mode");if(b)b.textContent=t==="dark"?"☀️":"🌙"}
+function set(t){r.dataset.theme=t;r.style.colorScheme=t;["theme-color","color-scheme"].forEach(function(n){var o=document.querySelector('meta[name="'+n+'"]');if(o)o.remove();var c=document.createElement("meta");c.name=n;c.content=n==="color-scheme"?t:(t==="dark"?"#0d0d0f":"#cfe3ff");document.head.appendChild(c)});var b=document.getElementById("mode");if(b)b.textContent=t==="dark"?"☀️":"🌙"}
 var pick=saved();set(pick||(m.matches?"dark":"light"));
 m.addEventListener("change",function(e){if(!pick)set(e.matches?"dark":"light")});
 document.addEventListener("DOMContentLoaded",function(){set(r.dataset.theme);document.getElementById("mode").onclick=function(){
@@ -266,9 +266,23 @@ function render(){
     (st&&st.last?'<div class="rev">“'+esc(st.last.text)+'”</div>':'')+
     '<div class="acts"><a class="call" href="tel:+91'+n+'">'+esc(t("call"))+'</a><a class="wa" href="https://wa.me/91'+n+'" target="_blank" rel="noopener">'+esc(t("wa"))+'</a></div>'+
     '<div class="mini"><button class="fv'+(fv?' on':'')+'" data-fav="'+esc(s.id)+'">'+esc(fv?t("saved_b"):t("save"))+'</button><a href="https://wa.me/?text='+encodeURIComponent(s.name+' ('+s.cat+', '+s.area+') '+n+' | LocoNeed '+location.origin+location.pathname+'?w='+s.id)+'" target="_blank" rel="noopener">'+esc(t("share"))+'</a>'+(isMine?'':'<button data-rate="'+esc(s.id)+'">'+esc(t("rate"))+'</button><button data-rep="'+esc(s.id)+'">'+esc(t("report"))+'</button>')+'</div>'+
-    (isMine?'<div><button class="tg" data-edit="'+esc(s.id)+'" style="font-weight:700">'+esc(t("edit"))+'</button> <button class="tg" data-busy="'+esc(s.id)+'">'+esc(s.busy?t("mk_av"):t("mk_bz"))+'</button> <button class="mine" data-id="'+esc(s.id)+'">'+esc(t("del"))+'</button></div>':'')+'</article>';
+    (isMine?'<div><button class="tg" data-poster="'+esc(s.id)+'" style="font-weight:700">'+esc(lang==="hi"?"QR पोस्टर":"QR poster")+'</button> <button class="tg" data-edit="'+esc(s.id)+'" style="font-weight:700">'+esc(t("edit"))+'</button> <button class="tg" data-busy="'+esc(s.id)+'">'+esc(s.busy?t("mk_av"):t("mk_bz"))+'</button> <button class="mine" data-id="'+esc(s.id)+'">'+esc(t("del"))+'</button></div>':'')+'</article>';
   }).join("");
 }
+function makePoster(s){
+  if(!window.QRCode){var j=document.createElement("script");j.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";j.onload=function(){makePoster(s)};j.onerror=function(){j.remove();toast(lang==="hi"?"इंटरनेट चेक करें और दोबारा दबाएँ":"Check internet and tap again")};document.head.appendChild(j);return}
+  var d=document.createElement("div");new QRCode(d,{text:location.origin+location.pathname+"?w="+s.id,width:600,height:600,correctLevel:QRCode.CorrectLevel.M});
+  var c=document.createElement("canvas");c.width=800;c.height=1131;var x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,800,1131);x.fillStyle="#1565c0";x.fillRect(0,0,800,150);x.fillRect(0,1051,800,80);
+  x.textAlign="center";
+  function line(v,y,size,col){x.fillStyle=col;x.font="bold "+size+"px sans-serif";x.fillText(v,400,y,720)}
+  line("LocoNeed",100,70,"#fff");line(s.name,235,56,"#111");line(t("c_"+s.cat),295,40,"#f26a21");
+  x.drawImage(d.querySelector("canvas"),100,330,600,600);
+  line(lang==="hi"?"स्कैन करें और कॉल करें":"Scan to call me",990,40,"#111");line(digits(s.phone),1035,36,"#111");
+  line("Local services. On demand.",1102,32,"#fff");
+  var a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="LocoNeed-poster.png";document.body.appendChild(a);a.click();a.remove();
+}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-poster]");if(!b)return;var s=shops.filter(function(x){return x.id===b.dataset.poster})[0];if(s)makePoster(s)});
 function setShops(a){loaded=true;shops=a;render()}
 function loadLocal(){revs=ls("mm-rev",[]);setShops(ls("mm-shops",[]))}
 function goLocal(){local=true;$("banner").innerHTML='<div class="banner">'+esc(t("banner"))+'</div>';loadLocal()}
