@@ -7,7 +7,7 @@
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{getFirestore,collection,getDocs,doc,deleteDoc,query,where,getCountFromServer}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{getFirestore,collection,getDocs,doc,deleteDoc,updateDoc,query,where,getCountFromServer}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 var app=initializeApp({apiKey:"AIzaSyD1TisKakhKnuhQDrlnz0fi4eSKwce_UPU",authDomain:"loconeed-964de.firebaseapp.com",projectId:"loconeed-964de",appId:"1:746565499523:web:bbeb5dde49d4b7b8f6b9b6"},"admin");
 var au=getAuth(app),fs=getFirestore(app),$=function(i){return document.getElementById(i)},S=[],V=[],R=[],C=[],VT="-",VA="-";
 function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
@@ -20,7 +20,7 @@ function draw(){
   S.sort(function(a,b){return of(R,b.id).length-of(R,a.id).length||(b.at||0)-(a.at||0)});
   $("list").innerHTML=S.filter(function(s){return[s.name,s.phone,s.area,s.city,s.dist,s.pin,s.cat].join(" ").toLowerCase().includes(q)}).map(function(s){
     var r=of(R,s.id).length;
-    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>📞 Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
+    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>📞 Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button data-ver="'+esc(s.id)+'">'+(s.ver?"✅ Verified (hatao)":"Verify karo")+'</button><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
 }
 async function load(){
   $("msg").textContent="Loading...";
@@ -33,6 +33,11 @@ $("go").onclick=function(){$("msg").textContent="";signInWithEmailAndPassword(au
 $("out").onclick=function(){signOut(au);$("msg").textContent=""};
 $("q").oninput=draw;
 $("list").onclick=async function(e){
+  var v=e.target.closest("[data-ver]");
+  if(v){var sh=S.find(function(x){return x.id===v.dataset.ver});
+    try{await updateDoc(doc(fs,"shops",sh.id),{ver:!sh.ver});sh.ver=!sh.ver;draw()}
+    catch(x){$("msg").textContent="Verify nahi hua: "+x.code;alert("Verify nahi hua. Rules publish karo.")}
+    return}
   var b=e.target.closest("[data-id]");if(!b)return;
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Pakka? Dobara dabao";return}
   var id=b.dataset.id;
