@@ -115,6 +115,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .hrow img{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0!important;object-fit:contain}
 .ld svg{background:none;border-radius:0}
 .hrow{gap:8px}.hrow>div{min-width:0}.head h1{font-size:28px}.tools{flex-shrink:0}.lng{max-width:96px}
+.vb{width:1.1em;height:1.1em;vertical-align:-.18em;display:inline-block;flex:none}
 </style>
 </head>
 <body>
@@ -297,7 +298,7 @@ function render(){
   }
   $("list").innerHTML=rows.map(function(s){
     var n=digits(s.phone),st=s._s,isMine=mine.indexOf(s.id)>-1,fv=fav.indexOf(s.id)>-1;
-    return '<article class="card"><div class="top"><div class="av">'+ic(s.cat)+'</div><div><h2 translate="no">'+esc(s.name)+(s.ver?' ✅':'')+'</h2><small>'+esc([s.area,s.city,s.dist,s.pin].filter(Boolean).join(", "))+'</small><br><span class="tag">'+esc(t("c_"+s.cat))+'</span>'+(s.busy?'<span class="bdg no">'+esc(t("busy"))+'</span>':'<span class="bdg ok">'+esc(t("avail"))+'</span>')+(s.emer?'<span class="bdg ok">'+esc(t("emg"))+'</span>':'')+(s._d!=null?'<span class="dist">'+(s._d<1?Math.round(s._d*1000)+' m':s._d.toFixed(1)+' km')+' '+esc(t("away"))+'</span>':'')+'</div></div>'+
+    return '<article class="card"><div class="top"><div class="av">'+ic(s.cat)+'</div><div><h2 translate="no">'+esc(s.name)+(s.ver?' <svg class="vb" viewBox="0 0 24 24" role="img" aria-label="Verified"><title>Verified</title><path fill="#1d9bf0" d="M12 1l2.6 2 3.3-.2 1 3.1 2.8 1.8L20.6 11l1.1 3.3-2.8 1.8-1 3.1-3.3-.2-2.6 2-2.6-2-3.3.2-1-3.1-2.8-1.8L3.4 11 2.3 7.7l2.8-1.8 1-3.1 3.3.2z"/><path fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M7.8 11.2l2.9 2.9 5.5-5.5"/></svg>':'')+'</h2><small>'+esc([s.area,s.city,s.dist,s.pin].filter(Boolean).join(", "))+'</small><br><span class="tag">'+esc(t("c_"+s.cat))+'</span>'+(s.busy?'<span class="bdg no">'+esc(t("busy"))+'</span>':'<span class="bdg ok">'+esc(t("avail"))+'</span>')+(s.emer?'<span class="bdg ok">'+esc(t("emg"))+'</span>':'')+(s._d!=null?'<span class="dist">'+(s._d<1?Math.round(s._d*1000)+' m':s._d.toFixed(1)+' km')+' '+esc(t("away"))+'</span>':'')+'</div></div>'+
     '<div class="meta"><span class="rt">'+(st?'★ '+st.avg.toFixed(1)+' ('+st.n+')':esc(t("no_rate")))+'</span>'+(s.time?' · 🕘 '+esc(s.time):'')+'</div>'+
     (s.rate?'<p class="txt">💰 '+esc(s.rate)+'</p>':'')+(s.note?'<p class="txt">'+esc(s.note)+'</p>':'')+
     (st&&st.last?'<div class="rev">“'+esc(st.last.text)+'”</div>':'')+
