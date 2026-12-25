@@ -3,7 +3,7 @@
 <h1>LocoNeed Admin</h1>
 <div id="login"><input id="em" type="email" placeholder="Admin email"><input id="pw" type="password" placeholder="Password"><button id="go">Login</button></div>
 <p id="msg"></p>
-<div id="main"><div class="c" id="stats"></div><button id="csv">Record download (CSV)</button><button id="out">Logout</button><input id="q" placeholder="Naam, number, area se khojo"><div id="list"></div></div>
+<div id="main"><div class="c" id="stats"></div><button id="csv">Record download (CSV)</button><button id="out">Logout</button><input id="q" placeholder="Search by name, number or area"><div id="list"></div></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -14,23 +14,23 @@ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){retur
 function date(a){return a?new Date(a).toLocaleDateString("en-IN"):"-"}
 async function get(n){return(await getDocs(collection(fs,n))).docs.map(function(d){return Object.assign({},d.data(),{id:d.id})})}
 function of(a,id){return a.filter(function(x){return x.shop===id})}
-var F=[["name","Naam",50],["area","Village / Mohalla",60],["city","City",60],["dist","District",60],["state","State",60],["pin","Pincode",6],["note","Note",90]];
+var F=[["name","Name",50],["area","Village / Mohalla",60],["city","City",60],["dist","District",60],["state","State",60],["pin","Pincode",6],["note","Note",90]];
 function draw(){
   var q=$("q").value.toLowerCase();
-  $("stats").innerHTML="<b>Listings: "+S.length+"</b><br>Aaj ke visitors: "+VT+"<br>Total visits: "+VA+"<br>Call button taps: "+C.length+"<br>Reviews: "+V.length+"<br>Reports: "+R.length;
+  $("stats").innerHTML="<b>Listings: "+S.length+"</b><br>Visitors today: "+VT+"<br>Total visits: "+VA+"<br>Call button taps: "+C.length+"<br>Reviews: "+V.length+"<br>Reports: "+R.length;
   S.sort(function(a,b){return of(R,b.id).length-of(R,a.id).length||(b.at||0)-(a.at||0)});
   $("list").innerHTML=S.filter(function(s){return[s.name,s.phone,s.area,s.city,s.dist,s.pin,s.cat].join(" ").toLowerCase().includes(q)}).map(function(s){
     var r=of(R,s.id).length;
-    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>📞 Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button data-ver="'+esc(s.id)+'">'+(s.ver?"✅ Verified (hatao)":"Verify karo")+'</button><button data-edit="'+esc(s.id)+'">Edit</button><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
+    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>📞 Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button data-ver="'+esc(s.id)+'">'+(s.ver?"✅ Verified (remove)":"Verify")+'</button><button data-edit="'+esc(s.id)+'">Edit</button><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
 }
 async function load(){
   $("msg").textContent="Loading...";
   try{await getDocs(collection(fs,"admins"));S=await get("shops");V=await get("reviews");R=await get("reports");
-    try{var v=collection(fs,"visits");VA=(await getCountFromServer(v)).data().count;VT=(await getCountFromServer(query(v,where("day","==",new Date().toLocaleDateString("en-CA"))))).data().count;C=await get("calls")}catch(x){VT=VA="rules publish karo"}$("main").style.display="block";$("msg").textContent="";draw()}
-  catch(e){$("msg").textContent="Permission nahi mili. Aapki UID: "+au.currentUser.uid+" ("+e.code+")";$("main").style.display="none"}
+    try{var v=collection(fs,"visits");VA=(await getCountFromServer(v)).data().count;VT=(await getCountFromServer(query(v,where("day","==",new Date().toLocaleDateString("en-CA"))))).data().count;C=await get("calls")}catch(x){VT=VA="publish rules"}$("main").style.display="block";$("msg").textContent="";draw()}
+  catch(e){$("msg").textContent="No permission. Your UID: "+au.currentUser.uid+" ("+e.code+")";$("main").style.display="none"}
 }
 onAuthStateChanged(au,function(u){$("login").style.display=u?"none":"block";if(u)load();else{$("main").style.display="none";$("list").innerHTML=""}});
-$("go").onclick=function(){$("msg").textContent="";signInWithEmailAndPassword(au,$("em").value.trim(),$("pw").value).catch(function(e){$("msg").textContent="Login nahi hua: "+e.code})};
+$("go").onclick=function(){$("msg").textContent="";signInWithEmailAndPassword(au,$("em").value.trim(),$("pw").value).catch(function(e){$("msg").textContent="Login failed: "+e.code})};
 $("out").onclick=function(){signOut(au);$("msg").textContent=""};
 $("q").oninput=draw;
 $("list").onclick=async function(e){
@@ -40,20 +40,20 @@ $("list").onclick=async function(e){
   if(e.target.closest("[data-cancel]")){draw();return}
   var sv=e.target.closest("[data-save]");
   if(sv){var u={};sv.parentNode.querySelectorAll("[data-f]").forEach(function(i){u[i.dataset.f]=i.value.trim()});
-    if(u.name.length<2||u.area.length<2||(u.pin&&!/^[1-9][0-9]{5}$/.test(u.pin))){alert("Naam aur address kam se kam 2 akshar, pincode 6 ank ka hona chahiye.");return}
+    if(u.name.length<2||u.area.length<2||(u.pin&&!/^[1-9][0-9]{5}$/.test(u.pin))){alert("Name and address need at least 2 characters, pincode must be 6 digits.");return}
     try{await updateDoc(doc(fs,"shops",sv.dataset.save),u);Object.assign(S.find(function(x){return x.id===sv.dataset.save}),u);draw()}
-    catch(x){alert("Save nahi hua: "+x.code+". Rules publish karo.")}
+    catch(x){alert("Could not save: "+x.code+". Publish the rules.")}
     return}
   var v=e.target.closest("[data-ver]");
   if(v){var sh=S.find(function(x){return x.id===v.dataset.ver});
     try{await updateDoc(doc(fs,"shops",sh.id),{ver:!sh.ver});sh.ver=!sh.ver;draw()}
-    catch(x){$("msg").textContent="Verify nahi hua: "+x.code;alert("Verify nahi hua. Rules publish karo.")}
+    catch(x){$("msg").textContent="Verify failed: "+x.code;alert("Verify failed. Publish the rules.")}
     return}
   var b=e.target.closest("[data-id]");if(!b)return;
-  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Pakka? Dobara dabao";return}
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Sure? Tap again";return}
   var id=b.dataset.id;
   try{for(var p of[["reviews",of(V,id)],["reports",of(R,id)]])for(var x of p[1])await deleteDoc(doc(fs,p[0],x.id));await deleteDoc(doc(fs,"shops",id));load()}
-  catch(x){$("msg").textContent="Delete nahi hua: "+x.code}
+  catch(x){$("msg").textContent="Delete failed: "+x.code}
 };
 $("csv").onclick=function(){
   var k=["name","phone","cat","area","city","dist","state","pin","time","rate","note"];
