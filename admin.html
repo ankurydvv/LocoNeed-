@@ -14,14 +14,14 @@ function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){retur
 function date(a){return a?new Date(a).toLocaleDateString("en-IN"):"-"}
 async function get(n){return(await getDocs(collection(fs,n))).docs.map(function(d){return Object.assign({},d.data(),{id:d.id})})}
 function of(a,id){return a.filter(function(x){return x.shop===id})}
-var F=[["name","Name",50],["area","Village / Mohalla",60],["city","City",60],["dist","District",60],["state","State",60],["pin","Pincode",6],["note","Note",90]];
+var F=[["name","Name",50],["area","Village / Area",60],["city","City",60],["dist","District",60],["state","State",60],["pin","Pincode",6],["note","Note",90]];
 function draw(){
   var q=$("q").value.toLowerCase();
   $("stats").innerHTML="<b>Listings: "+S.length+"</b><br>Visitors today: "+VT+"<br>Total visits: "+VA+"<br>Call button taps: "+C.length+"<br>Reviews: "+V.length+"<br>Reports: "+R.length;
   S.sort(function(a,b){return of(R,b.id).length-of(R,a.id).length||(b.at||0)-(a.at||0)});
   $("list").innerHTML=S.filter(function(s){return[s.name,s.phone,s.area,s.city,s.dist,s.pin,s.cat].join(" ").toLowerCase().includes(q)}).map(function(s){
     var r=of(R,s.id).length;
-    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>📞 Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"★"+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button data-ver="'+esc(s.id)+'">'+(s.ver?"✅ Verified (remove)":"Verify")+'</button><button data-edit="'+esc(s.id)+'">Edit</button><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
+    return'<div class="c'+(r?" bad":"")+'"><b>'+esc(s.name)+"</b> ("+esc(s.cat)+")<br>"+esc(s.phone)+"<br>"+esc([s.area,s.city,s.dist,s.state,s.pin].filter(Boolean).join(", "))+"<br>"+esc(s.note)+"<br>Added: "+date(s.at)+" | Reports: "+r+"<br>Call taps: "+of(C,s.id).length+"<br>"+of(V,s.id).map(function(v){return"Rating "+esc(v.stars)+" "+esc(v.text)}).join("<br>")+'<br><button data-ver="'+esc(s.id)+'">'+(s.ver?"Verified (remove)":"Verify")+'</button><button data-edit="'+esc(s.id)+'">Edit</button><button class="d" data-id="'+esc(s.id)+'">Delete</button></div>'}).join("");
 }
 async function load(){
   $("msg").textContent="Loading...";
