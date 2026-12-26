@@ -3,7 +3,7 @@
 <h1>LocoNeed Admin</h1>
 <div id="login"><input id="em" type="email" placeholder="Admin email"><input id="pw" type="password" placeholder="Password"><button id="go">Login</button></div>
 <p id="msg"></p>
-<div id="main"><div class="c" id="stats"></div><button id="csv">Record download (CSV)</button><button id="out">Logout</button><input id="q" placeholder="Search by name, number or area"><div id="list"></div></div>
+<div id="main"><div class="c" id="stats"></div><button id="csv">Record download (CSV)</button><button id="agr">Agreements download (CSV)</button><button id="out">Logout</button><input id="q" placeholder="Search by name, number or area"><div id="list"></div></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
@@ -60,5 +60,13 @@ $("csv").onclick=function(){
   function cell(v){v=String(v==null?"":v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}
   var rows=[k.concat("added","reviews","reports","call_taps")].concat(S.map(function(s){return k.map(function(n){return s[n]}).concat(date(s.at),of(V,s.id).length,of(R,s.id).length,of(C,s.id).length)}));
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(function(r){return r.map(cell).join(",")}).join("\n")],{type:"text/csv"}));a.download="LocoNeed-record.csv";a.click();
+};
+$("agr").onclick=async function(){
+  try{var L=await get("consents");
+    var q=function(v){v=String(v==null?"":v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+    var rows=[["Date and time","Phone","Name","Action","Terms version","User ID","Terms"]].concat(L.map(function(c){return[c.at&&c.at.toDate?c.at.toDate().toLocaleString("en-IN"):"",c.phone,c.name,c.action,c.ver,c.uid,c.terms]}));
+    var l=document.createElement("a");l.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(function(r){return r.map(q).join(",")}).join("\n")],{type:"text/csv"}));l.download="loconeed-agreements.csv";l.click();
+    $("msg").textContent=L.length+" agreement records downloaded";
+  }catch(x){$("msg").textContent="Could not read agreements: "+x.code+". Publish the rules."}
 };
 </script></body></html>
